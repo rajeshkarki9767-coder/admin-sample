@@ -343,6 +343,22 @@ tbody tr:last-child td{border-bottom:none}
 .ref{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer}
 .ref:hover{background:var(--surface-2)}
 .refs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* profile referral tree: starts from this customer */
+.ptree{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px}
+.ptree-up{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted,#71717A);padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--border)}
+.ptree-up a{color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.ptree-up a:hover{color:var(--text)}
+.ptree ul{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
+.ptree>ul{padding-left:0}
+.ptree li{position:relative;padding:3px 0}
+.ptree ul ul li::before{content:'';position:absolute;left:-14px;top:0;bottom:0;border-left:1.5px solid #D4D4D8}
+.ptree ul ul li:last-child::before{bottom:auto;height:21px}
+.ptree ul ul li::after{content:'';position:absolute;left:-14px;top:21px;width:12px;border-top:1.5px solid #D4D4D8}
+.ptn{display:inline-flex;align-items:center;gap:9px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--surface);max-width:100%}
+.ptn:hover{background:var(--surface-2)}
+.ptn.me{border-color:#2F55D4;box-shadow:0 0 0 2px rgba(47,85,212,.12);cursor:default}.ptn.me:hover{background:var(--surface)}
+.ptn.off{opacity:.55}
+.ptn small{display:block;font-size:10.5px;color:var(--muted,#71717A)}
+.ptn .lv{font-size:10px;font-weight:600;color:#52525B;background:#F1F1F3;border-radius:6px;padding:1px 6px;margin-left:2px}
 .gt{width:100%;border-collapse:collapse}
 .gt th{font-size:11px;padding:7px 9px}
 .gt td{padding:7px 9px;cursor:default;font-size:13px}
@@ -1079,6 +1095,24 @@ function pActivity(c){
   return `<div class="fchips">${f.map(x=>`<button class="${actFilter===x[0]?'a':''}" data-filter="${x[0]}">${x[1]}</button>`).join('')}</div>
   <div style="margin-top:10px">${items.length?items.map(x=>`<div class="ev"><i class="ti ${x[1]}"></i><div style="flex:1">${esc(x[2])}</div><span class="m">${esc(x[3])}</span></div>`).join(''):'<div class="empty">Nothing here yet.</div>'}</div>`;
 }
+const ppl=n=>n+(n===1?' person':' people');
+function pTree(c){
+  const kids=x=>x.referrals.map(byId).filter(Boolean), seen=new Set();
+  const size=x=>{if(seen.has(x.id))return 0;seen.add(x.id);return 1+kids(x).reduce((a,k)=>a+size(k),0);};
+  const N=size(c)-1;seen.clear();
+  const depth=x=>{const k=kids(x);return k.length?1+Math.max(...k.map(depth)):0;};
+  const up=[];let p=c.referredBy?byId(c.referredBy):null;while(p&&!up.includes(p)){up.unshift(p);p=p.referredBy?byId(p.referredBy):null;}
+  if(!N&&!up.length)return `<div class="sec" style="margin-top:24px">Referral tree</div><div class="m">Not in any referral tree yet: signed up directly and hasn’t referred anyone.</div>`;
+  const node=(x,lv)=>{if(seen.has(x.id))return '';seen.add(x.id);const k=kids(x), br=size2(x), act=x.seenMin<5*1440, me=x.id===c.id;
+    return `<li><div class="ptn ${me?'me':''} ${x.deactivated?'off':''}" ${me?'':`data-open="${x.id}"`} title="${esc(x.name)} · joined ${fmtDate(x.joined)}">${avatar(x)}<div style="min-width:0">${esc(x.name)}${me?'':`<span class="lv">L${lv}</span>`}
+      <small>${me?`Starts here · ${ppl(N)} below`:`joined ${fmtShort(x.joined)} · ${x.deactivated?'deactivated':x.online?'online now':act?'active':'inactive'}`}${!me&&k.length?` · ${ppl(br)} below`:''}</small></div>${me?'':`<i class="ti ti-chevron-right m"></i>`}</div>
+      ${k.length?`<ul>${k.map(y=>node(y,lv+1)).join('')}</ul>`:''}</li>`;};
+  const size2=x=>{const k=kids(x);return k.reduce((a,y)=>a+1+size2(y),0);};
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:10px;flex-wrap:wrap"><div class="sec" style="margin:0">Referral tree · starting from ${esc(c.name.split(' ')[0])}</div>
+    <div style="display:flex;align-items:center;gap:10px"><span class="m" style="font-size:11.5px">${ppl(N)} · ${N?depth(c)+' level'+(depth(c)===1?'':'s')+' deep':'no referrals yet'}</span><button class="btn sm" data-a="rtmap"><i class="ti ti-sitemap"></i>Open full map</button></div></div>
+    <div class="ptree">${up.length?`<div class="ptree-up"><i class="ti ti-arrow-up-right"></i>Brought in by: ${up.map(u=>`<a data-open="${u.id}">${esc(u.name)}</a>`).join(' › ')} › <b style="color:var(--text);font-weight:500">${esc(c.name)}</b></div>`:''}
+    <ul>${node(c,0)}</ul></div>`;
+}
 function pProfile(c){
   const b=birthday(c), dis=editing?'':'disabled';
   const iso=c.dob?`${c.dob.getFullYear()}-${String(c.dob.getMonth()+1).padStart(2,'0')}-${String(c.dob.getDate()).padStart(2,'0')}`:'';
@@ -1107,7 +1141,8 @@ function pProfile(c){
       <div class="sec">Friends they referred · ${c.referrals.length}</div>
       ${c.referrals.length?`<div class="refs">${c.referrals.map(id=>{const r=byId(id);const act=r.seenMin<5*1440;return `<div class="ref" data-open="${r.id}">${avatar(r)}<div style="flex:1;min-width:0">${esc(r.name)}<div class="m" style="font-size:10.5px">joined ${fmtShort(r.joined)} · ${r.online?'online now':'seen '+ago(r.seenMin)}</div></div><span class="pl ${act?'p-green':'p-gray'}">${act?'Active':'Inactive'}</span></div>`;}).join('')}</div>`:'<div class="m">No referrals yet.</div>'}
     </div>
-  </div>`;
+  </div>
+  ${pTree(c)}`;
 }
 let addingGame=false, pickerOpen=false, attAll=false;
 function pGames(c){
@@ -1227,6 +1262,7 @@ $('#modal').addEventListener('click',e=>{
       c.name=$('#fName').value.trim();c.alias=$('#fAlias').value.trim();c.gender=$('#fGender').value;c.email=em;c.phone=$('#fPhone').value.trim();const d=$('#fDob').value;c.dob=d?new Date(d+'T00:00:00'):null;
       const parts=c.name.split(/\s+/);c.initials=(parts[0][0]+(parts[1]?parts[1][0]:'')).toUpperCase();editing=false;render();renderList();toast('Changes saved');break;}
     case 'addlabel':pickerOpen=!pickerOpen;render();break;
+    case 'rtmap':{const id=c.id;close();openRT(id);break;}
     case 'managelabels':pickerOpen=false;render();openLM();break;
     case 'addnote':{const tx=$('#noteText').value.trim();if(!tx){toast('Write a note first');return;}c.notes.unshift({text:tx,by:MY_NAME,at:'Just now',pinned:false});render();break;}
     case 'rmpic':c.hasPic=false;render();toast('Picture removed · customer notified');break;
