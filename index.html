@@ -105,6 +105,7 @@ input,select{font:inherit;color:inherit}
 .rtn small{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rtn.root{background:color-mix(in srgb,var(--c) 9%,#fff);border-color:color-mix(in srgb,var(--c) 35%,#fff);border-top-color:var(--c)}
 .rtn.root::before{content:"Started the tree";position:absolute;top:-19px;left:0;font-size:9.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.rt.only .rtn.root::before{content:"Starts here"}
 .rtn.off{opacity:.55}.rtdup{position:absolute;top:-10px;right:8px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:9px;display:flex;align-items:center;gap:3px;box-shadow:0 0 0 2px #fff}.rtdup i{font-size:10px}.rtn.hi{outline:3px solid #2F55D4;outline-offset:2px}
 .rtf{position:absolute;bottom:-11px;left:50%;transform:translateX(-50%);min-width:22px;height:20px;padding:0 6px;border-radius:10px;border:1px solid #D4D4D8;background:#fff;font:inherit;font-size:10.5px;font-weight:600;color:#3F3F46;cursor:pointer;z-index:1}
 .rtf:hover{background:#18181B;color:#fff;border-color:#18181B}
@@ -343,22 +344,6 @@ tbody tr:last-child td{border-bottom:none}
 .ref{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer}
 .ref:hover{background:var(--surface-2)}
 .refs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-/* profile referral tree: starts from this customer */
-.ptree{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px}
-.ptree-up{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted,#71717A);padding-bottom:10px;margin-bottom:10px;border-bottom:1px dashed var(--border)}
-.ptree-up a{color:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.ptree-up a:hover{color:var(--text)}
-.ptree ul{list-style:none;margin:0;padding:0 0 0 22px;position:relative}
-.ptree>ul{padding-left:0}
-.ptree li{position:relative;padding:3px 0}
-.ptree ul ul li::before{content:'';position:absolute;left:-14px;top:0;bottom:0;border-left:1.5px solid #D4D4D8}
-.ptree ul ul li:last-child::before{bottom:auto;height:21px}
-.ptree ul ul li::after{content:'';position:absolute;left:-14px;top:21px;width:12px;border-top:1.5px solid #D4D4D8}
-.ptn{display:inline-flex;align-items:center;gap:9px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;background:var(--surface);max-width:100%}
-.ptn:hover{background:var(--surface-2)}
-.ptn.me{border-color:#2F55D4;box-shadow:0 0 0 2px rgba(47,85,212,.12);cursor:default}.ptn.me:hover{background:var(--surface)}
-.ptn.off{opacity:.55}
-.ptn small{display:block;font-size:10.5px;color:var(--muted,#71717A)}
-.ptn .lv{font-size:10px;font-weight:600;color:#52525B;background:#F1F1F3;border-radius:6px;padding:1px 6px;margin-left:2px}
 .gt{width:100%;border-collapse:collapse}
 .gt th{font-size:11px;padding:7px 9px}
 .gt td{padding:7px 9px;cursor:default;font-size:13px}
@@ -669,7 +654,7 @@ main.flush{padding:0}
 <div class="rt" id="rt" aria-hidden="true" role="dialog" aria-label="Referral trees">
   <div class="rt-top">
     <div style="display:flex;align-items:center;gap:10px"><div class="ico p-blue" style="width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px"><i class="ti ti-binary-tree"></i></div>
-      <div><div style="font-size:16px;font-weight:600">Referral trees</div><div class="m" style="font-size:11.5px" id="rtSum"></div></div></div>
+      <div><div style="font-size:16px;font-weight:600" id="rtTitle">Referral trees</div><div class="m" style="font-size:11.5px" id="rtSum"></div></div></div>
     <div class="rt-tools">
       <div class="rt-search"><i class="ti ti-search"></i><input id="rtFind" list="rtNames" placeholder="Find a customer…" autocomplete="off"><datalist id="rtNames"></datalist></div>
       <div class="seg"><button data-rt="collapse" title="Show only the first level">Collapse all</button><button data-rt="expand" title="Show every branch">Expand all</button></div>
@@ -678,7 +663,7 @@ main.flush{padding:0}
     </div>
   </div>
   <div class="rt-main">
-    <aside class="rt-side"><div class="sec" style="margin:0 0 8px">Trees · biggest first</div><div id="rtList"></div></aside>
+    <aside class="rt-side" id="rtSide"><div class="sec" style="margin:0 0 8px">Trees · biggest first</div><div id="rtList"></div></aside>
     <div class="rt-canvas" id="rtCanvas"><div class="rt-world" id="rtWorld"></div>
       <div class="rt-hint"><i class="ti ti-hand-grab"></i>Drag to move · scroll or pinch to zoom · click a person to open their profile · <b>−/+</b> on a card folds a branch</div></div>
   </div>
@@ -1095,24 +1080,6 @@ function pActivity(c){
   return `<div class="fchips">${f.map(x=>`<button class="${actFilter===x[0]?'a':''}" data-filter="${x[0]}">${x[1]}</button>`).join('')}</div>
   <div style="margin-top:10px">${items.length?items.map(x=>`<div class="ev"><i class="ti ${x[1]}"></i><div style="flex:1">${esc(x[2])}</div><span class="m">${esc(x[3])}</span></div>`).join(''):'<div class="empty">Nothing here yet.</div>'}</div>`;
 }
-const ppl=n=>n+(n===1?' person':' people');
-function pTree(c){
-  const kids=x=>x.referrals.map(byId).filter(Boolean), seen=new Set();
-  const size=x=>{if(seen.has(x.id))return 0;seen.add(x.id);return 1+kids(x).reduce((a,k)=>a+size(k),0);};
-  const N=size(c)-1;seen.clear();
-  const depth=x=>{const k=kids(x);return k.length?1+Math.max(...k.map(depth)):0;};
-  const up=[];let p=c.referredBy?byId(c.referredBy):null;while(p&&!up.includes(p)){up.unshift(p);p=p.referredBy?byId(p.referredBy):null;}
-  if(!N&&!up.length)return `<div class="sec" style="margin-top:24px">Referral tree</div><div class="m">Not in any referral tree yet: signed up directly and hasn’t referred anyone.</div>`;
-  const node=(x,lv)=>{if(seen.has(x.id))return '';seen.add(x.id);const k=kids(x), br=size2(x), act=x.seenMin<5*1440, me=x.id===c.id;
-    return `<li><div class="ptn ${me?'me':''} ${x.deactivated?'off':''}" ${me?'':`data-open="${x.id}"`} title="${esc(x.name)} · joined ${fmtDate(x.joined)}">${avatar(x)}<div style="min-width:0">${esc(x.name)}${me?'':`<span class="lv">L${lv}</span>`}
-      <small>${me?`Starts here · ${ppl(N)} below`:`joined ${fmtShort(x.joined)} · ${x.deactivated?'deactivated':x.online?'online now':act?'active':'inactive'}`}${!me&&k.length?` · ${ppl(br)} below`:''}</small></div>${me?'':`<i class="ti ti-chevron-right m"></i>`}</div>
-      ${k.length?`<ul>${k.map(y=>node(y,lv+1)).join('')}</ul>`:''}</li>`;};
-  const size2=x=>{const k=kids(x);return k.reduce((a,y)=>a+1+size2(y),0);};
-  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-top:24px;gap:10px;flex-wrap:wrap"><div class="sec" style="margin:0">Referral tree · starting from ${esc(c.name.split(' ')[0])}</div>
-    <div style="display:flex;align-items:center;gap:10px"><span class="m" style="font-size:11.5px">${ppl(N)} · ${N?depth(c)+' level'+(depth(c)===1?'':'s')+' deep':'no referrals yet'}</span><button class="btn sm" data-a="rtmap"><i class="ti ti-sitemap"></i>Open full map</button></div></div>
-    <div class="ptree">${up.length?`<div class="ptree-up"><i class="ti ti-arrow-up-right"></i>Brought in by: ${up.map(u=>`<a data-open="${u.id}">${esc(u.name)}</a>`).join(' › ')} › <b style="color:var(--text);font-weight:500">${esc(c.name)}</b></div>`:''}
-    <ul>${node(c,0)}</ul></div>`;
-}
 function pProfile(c){
   const b=birthday(c), dis=editing?'':'disabled';
   const iso=c.dob?`${c.dob.getFullYear()}-${String(c.dob.getMonth()+1).padStart(2,'0')}-${String(c.dob.getDate()).padStart(2,'0')}`:'';
@@ -1138,11 +1105,10 @@ function pProfile(c){
       ${ref?`<div class="ref" data-open="${ref.id}">${avatar(ref)}<div style="flex:1">${esc(ref.name)}<div class="m" style="font-size:10.5px">joined ${fmtDate(ref.joined)}</div></div><i class="ti ti-chevron-right m"></i></div>`:'<div class="m">Signed up directly</div>'}
     </div>
     <div>
-      <div class="sec">Friends they referred · ${c.referrals.length}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px"><div class="sec" style="margin:0">Friends they referred · ${c.referrals.length}</div>${c.referrals.length?'<button class="btn sm" data-a="rtmap"><i class="ti ti-sitemap"></i>Referral tree</button>':''}</div>
       ${c.referrals.length?`<div class="refs">${c.referrals.map(id=>{const r=byId(id);const act=r.seenMin<5*1440;return `<div class="ref" data-open="${r.id}">${avatar(r)}<div style="flex:1;min-width:0">${esc(r.name)}<div class="m" style="font-size:10.5px">joined ${fmtShort(r.joined)} · ${r.online?'online now':'seen '+ago(r.seenMin)}</div></div><span class="pl ${act?'p-green':'p-gray'}">${act?'Active':'Inactive'}</span></div>`;}).join('')}</div>`:'<div class="m">No referrals yet.</div>'}
     </div>
-  </div>
-  ${pTree(c)}`;
+  </div>`;
 }
 let addingGame=false, pickerOpen=false, attAll=false;
 function pGames(c){
@@ -1262,7 +1228,7 @@ $('#modal').addEventListener('click',e=>{
       c.name=$('#fName').value.trim();c.alias=$('#fAlias').value.trim();c.gender=$('#fGender').value;c.email=em;c.phone=$('#fPhone').value.trim();const d=$('#fDob').value;c.dob=d?new Date(d+'T00:00:00'):null;
       const parts=c.name.split(/\s+/);c.initials=(parts[0][0]+(parts[1]?parts[1][0]:'')).toUpperCase();editing=false;render();renderList();toast('Changes saved');break;}
     case 'addlabel':pickerOpen=!pickerOpen;render();break;
-    case 'rtmap':{const id=c.id;close();openRT(id);break;}
+    case 'rtmap':{const id=c.id;close();openRT(id,true);break;}
     case 'managelabels':pickerOpen=false;render();openLM();break;
     case 'addnote':{const tx=$('#noteText').value.trim();if(!tx){toast('Write a note first');return;}c.notes.unshift({text:tx,by:MY_NAME,at:'Just now',pinned:false});render();break;}
     case 'rmpic':c.hasPic=false;render();toast('Picture removed · customer notified');break;
@@ -2600,9 +2566,9 @@ function bonusReport(){
 /* ---------- referral trees: who brought in whom, as one zoomable map ---------- */
 const RT_W=176, RT_H=58, RT_GX=18, RT_GY=58, RT_TGAP=70;
 const RT_COL=['#2F55D4','#00a36c','#e8730c','#c0399b','#6a4ce2','#0f8fa8','#b8860b','#d6453d'];
-let rtV={x:40,y:60,k:1}, rtFold=new Set(), rtHi=null, rtL=null;
+let rtV={x:40,y:60,k:1}, rtFold=new Set(), rtHi=null, rtL=null, rtOnly=null;   // rtOnly: show just the tree that starts from this customer
 const rtKids=c=>c.referrals.map(byId).filter(Boolean);
-const rtRoots=()=>customers.filter(c=>c.referrals.length&&!(c.referredBy&&byId(c.referredBy)));
+const rtRoots=()=>rtOnly&&byId(rtOnly)?[byId(rtOnly)]:customers.filter(c=>c.referrals.length&&!(c.referredBy&&byId(c.referredBy)));
 const rtSize=c=>1+rtKids(c).reduce((a,k)=>a+rtSize(k),0);
 const rtDepth=c=>{const k=rtKids(c);return k.length?1+Math.max(...k.map(rtDepth)):0;};
 function rtSummary(){const R=rtRoots(), sizes=R.map(rtSize), big=R[sizes.indexOf(Math.max(...sizes))];
@@ -2627,7 +2593,9 @@ function rtLayout(){
 function rtRender(){
   const L=rtL=rtLayout(), S=rtSummary(), byNode=Object.fromEntries(L.nodes.map(n=>[n.c.id,n]));
   const path=new Set();if(rtHi){let n=byNode[rtHi];while(n){path.add(n.c.id);n=n.up?byNode[n.up]:null;}}
-  $('#rtSum').textContent=`${S.trees} trees · ${S.people} customers · biggest: ${S.big?S.big.name+' ('+S.bigN+' people)':'–'} · longest chain: ${S.deep+1} levels`;
+  const O=rtOnly&&byId(rtOnly);$('#rtTitle').textContent=O?'Referral tree · '+O.name:'Referral trees';$('#rtSide').hidden=!!O;$('#rt').classList.toggle('only',!!O);
+  if(O){const up=O.referredBy&&byId(O.referredBy);$('#rtSum').textContent=`Starting from ${O.name} · ${S.people-1} ${S.people-1===1?'person':'people'} below · ${S.deep} level${S.deep===1?'':'s'} deep${up?' · brought in by '+up.name:''}`;}
+  else $('#rtSum').textContent=`${S.trees} trees · ${S.people} customers · biggest: ${S.big?S.big.name+' ('+S.bigN+' people)':'–'} · longest chain: ${S.deep+1} levels`;
   $('#rtWorld').innerHTML=`<svg width="${L.w}" height="${L.h}">${L.links.map(([a,b])=>{const x1=a.x+RT_W/2,y1=a.y+RT_H,x2=b.x+RT_W/2,y2=b.y,my=(y1+y2)/2;
       return `<path class="${path.has(b.c.id)&&path.has(a.c.id)?'hi':''}" d="M${x1} ${y1} C${x1} ${my}, ${x2} ${my}, ${x2} ${y2}"/>`;}).join('')}</svg>
     ${L.nodes.map(n=>{const c=n.c, k=rtKids(c).length, f=rtFold.has(c.id), sz=rtSize(c)-1;
@@ -2645,11 +2613,11 @@ function rtFit(box){const r=$('#rtCanvas').getBoundingClientRect(), b=box||{x:0,
   const k=Math.min(1.4,Math.max(.15,Math.min((r.width-pad*2)/Math.max(1,b.w),(r.height-pad*2-20)/Math.max(1,b.h))));
   rtV={k,x:(r.width-b.w*k)/2-b.x*k,y:Math.max(pad+10,(r.height-b.h*k)/2)-b.y*k};rtApply();}
 function rtFocus(id){let c=byId(id);while(c&&c.referredBy&&byId(c.referredBy)){c=byId(c.referredBy);rtFold.delete(c.id);}
-  rtHi=id;rtRender();const n=rtL.nodes.find(n=>n.c.id===id);if(!n)return;const r=$('#rtCanvas').getBoundingClientRect(), k=Math.max(rtV.k,1);
+  rtHi=id;rtRender();const n=rtL.nodes.find(n=>n.c.id===id);if(!n){if(rtOnly)toast('Not in this tree');return;}const r=$('#rtCanvas').getBoundingClientRect(), k=Math.max(rtV.k,1);
   rtV={k,x:r.width/2-(n.x+RT_W/2)*k,y:r.height/2-(n.y+RT_H/2)*k};rtApply();}
-function openRT(id){$('#rt').classList.add('open');$('#rt').setAttribute('aria-hidden','false');rtHi=null;rtRender();
-  if(id)rtFocus(id);else rtFit();}
-function closeRT(){$('#rt').classList.remove('open');$('#rt').setAttribute('aria-hidden','true');}
+function openRT(id,only){$('#rt').classList.add('open');$('#rt').setAttribute('aria-hidden','false');rtHi=null;rtOnly=only?id:null;if(only)rtFold.clear();rtRender();
+  if(only)rtFit();else if(id)rtFocus(id);else rtFit();}
+function closeRT(){rtOnly=null;$('#rt').classList.remove('open');$('#rt').setAttribute('aria-hidden','true');}
 (function(){const cv=$('#rtCanvas');let d=null;
   cv.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('.rtf'))return;d={x:e.clientX,y:e.clientY,vx:rtV.x,vy:rtV.y,moved:false,n:e.target.closest('[data-rtn]')};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
   cv.addEventListener('pointermove',e=>{if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.moved&&Math.hypot(dx,dy)<4)return;d.moved=true;cv.classList.add('drag');rtV.x=d.vx+dx;rtV.y=d.vy+dy;rtApply();});
