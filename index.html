@@ -81,6 +81,10 @@ input,select{font:inherit;color:inherit}
 .drow[data-dchat],.drow[data-dopen],.drow[data-dteam],.drow[data-dgo],.reach{cursor:pointer}
 .drow[data-dchat]:hover,.drow[data-dopen]:hover,.drow[data-dteam]:hover,.drow[data-dgo]:hover,.reach:hover{background:#F4F4F6}
 .drow.sm{padding:5px 2px}
+/* Team role badge: black on light mode, white on dark mode (data-theme="dark" is ready for when dark mode is added) */
+:root{--role-team-bg:#18181B;--role-team-fg:#FFFFFF}
+:root[data-theme="dark"]{--role-team-bg:#FFFFFF;--role-team-fg:#18181B}
+#tRoleSel{color:inherit}#tRoleSel option{color:#18181B}
 /* referral trees */
 .rt{position:fixed;inset:0;z-index:45;background:#fff;display:none;flex-direction:column}
 .rt.open{display:flex;animation:fade .15s}
@@ -1286,7 +1290,7 @@ const ROLES={
   superadmin:{name:'Superadmin',col:['#E8EEFF','#2F55D4'],rank:4,about:'Owner. Can do everything, including Support.'},
   subadmin:{name:'Sub-admin',col:['#FEF3DC','#8A5300'],rank:3,about:'Runs the team day to day. Everything except site settings, including Support.'},
   manager:{name:'Manager',col:['#E7F6EC','#15803D'],rank:2,about:'Leads shifts. Handles Support tickets, reviews and spin locks.'},
-  team:{name:'Team',col:['#F1F1F3','#52525B'],rank:1,about:'Chats with customers and manages their game logins. No access to Support.'}
+  team:{name:'Team',col:['var(--role-team-bg)','var(--role-team-fg)'],rank:1,about:'Chats with customers and manages their game logins. No access to Support.'}
 };
 const ROLE_ORDER=['superadmin','subadmin','manager','team'];
 const PERMS=[
